@@ -15,14 +15,17 @@ self.addEventListener('notificationclick',event=>{
  })());
 });
 // Sin cobertura: red primero; si no hay red, la última copia guardada en este dispositivo (se borra al cerrar sesión).
-const CACHE='dupla-offline-v1';
+const CACHE='dupla-offline-v1',NET_WAIT=5000;
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{
  const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin)return;
  const api=u.pathname.startsWith('/api/');if(api&&(u.pathname.startsWith('/api/atajo/')||u.pathname==='/api/ws'||u.pathname.startsWith('/api/google/oauth')||(r.headers.get('accept')||'').includes('text/event-stream')))return;
+ // Si el operador bloquea la entrada, la red no falla: se queda colgada. Tras NET_WAIT se enseña la copia y la red sigue guardando en segundo plano.
+ const net=fetch(r).then(res=>{const type=res.headers.get('content-type')||'';if(res.ok&&res.type==='basic'&&(api?type.includes('application/json'):true))caches.open(CACHE).then(c=>c.put(r,res.clone())).catch(()=>{});return res;});
+ event.waitUntil(net.catch(()=>{}));
  event.respondWith((async()=>{
-  try{const res=await fetch(r);const type=res.headers.get('content-type')||'';if(res.ok&&res.type==='basic'&&(api?type.includes('application/json'):true)){const c=await caches.open(CACHE);c.put(r,res.clone()).catch(()=>{});}return res;}
-  catch(ex){const hit=await caches.match(r,{ignoreVary:true})||(r.mode==='navigate'?await caches.match('/'):null);if(!hit)throw ex;if(!api)return hit;const h=new Headers(hit.headers);h.set('x-dupla-cache','1');return new Response(await hit.blob(),{status:200,headers:h});}
+  try{return await Promise.race([net,new Promise((_,ko)=>setTimeout(()=>ko(new Error('sin respuesta')),NET_WAIT))]);}
+  catch(ex){const hit=await caches.match(r,{ignoreVary:true})||(r.mode==='navigate'?await caches.match('/'):null);if(!hit)return net;if(!api)return hit;const h=new Headers(hit.headers);h.set('x-dupla-cache','1');return new Response(await hit.blob(),{status:200,headers:h});}
  })());
 });

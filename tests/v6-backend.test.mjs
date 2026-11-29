@@ -679,7 +679,7 @@ test('Reserva en PDF → elementos del viaje; lista de maleta como tarea; tiempo
  const k=await f.call(`/api/projects/${p.id}/packing`,'POST',{},c);assert.equal(k.data.added,3);
  assert.equal((await f.call(`/api/projects/${p.id}/packing`,'POST',{},c)).data.added,0,'no duplica');
  assert.equal(f.db.prepare('SELECT count(*) n FROM checklist_items WHERE task_id=?').get(k.data.task_id).n,3);
- const w=await f.call(`/api/projects/${p.id}/forecast`,'GET',undefined,c);assert.equal(w.data.days.length,0);assert.match(w.data.reason,/15 días antes/);
+ await f.call(`/api/projects/${p.id}/trip`,'PATCH',{start_date:new Date(Date.now()+60*864e5).toISOString().slice(0,10),end_date:new Date(Date.now()+64*864e5).toISOString().slice(0,10)},c);const w=await f.call(`/api/projects/${p.id}/forecast`,'GET',undefined,c);assert.equal(w.data.days.length,0);assert.match(w.data.reason,/15 días antes/);
  const work=(await f.call('/api/projects','POST',{space:'work',title:'Web'},c)).data.project;assert.equal((await f.call(`/api/projects/${work.id}/packing`,'POST',{},c)).status,403);
 });
 
