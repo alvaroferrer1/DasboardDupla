@@ -101,6 +101,8 @@ export function createDB(storage) {
  sql.exec("CREATE TABLE IF NOT EXISTS home_chores(id TEXT PRIMARY KEY,title TEXT NOT NULL,every_days INTEGER NOT NULL DEFAULT 7,points INTEGER NOT NULL DEFAULT 1,mode TEXT NOT NULL DEFAULT 'rotate',assignee TEXT REFERENCES users(id),next_due TEXT NOT NULL,archived INTEGER NOT NULL DEFAULT 0,created_by TEXT REFERENCES users(id),created_at TEXT NOT NULL)");
  sql.exec("CREATE TABLE IF NOT EXISTS home_chore_logs(id TEXT PRIMARY KEY,chore_id TEXT REFERENCES home_chores(id) ON DELETE SET NULL,user_id TEXT NOT NULL REFERENCES users(id),day TEXT NOT NULL,points INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',created_by TEXT REFERENCES users(id),created_at TEXT NOT NULL)");
  sql.exec("CREATE TABLE IF NOT EXISTS home_rewards(id TEXT PRIMARY KEY,title TEXT NOT NULL,cost INTEGER NOT NULL,created_by TEXT REFERENCES users(id),created_at TEXT NOT NULL)");
+ sql.exec("CREATE TABLE IF NOT EXISTS home_penalties(id TEXT PRIMARY KEY,task_id TEXT NOT NULL UNIQUE,user_id TEXT NOT NULL REFERENCES users(id),task_title TEXT NOT NULL,priority TEXT NOT NULL,points INTEGER NOT NULL,due_date TEXT NOT NULL,day TEXT NOT NULL,created_at TEXT NOT NULL)");
+ sql.exec("CREATE TABLE IF NOT EXISTS home_amends(id TEXT PRIMARY KEY,title TEXT NOT NULL,points INTEGER NOT NULL,created_by TEXT REFERENCES users(id),created_at TEXT NOT NULL)");
  sql.exec('CREATE INDEX IF NOT EXISTS home_menu_day ON home_menu(day)');
  sql.exec('CREATE INDEX IF NOT EXISTS home_logs_user ON home_chore_logs(user_id,day)');
  // Banco conectado: conexiones de cada uno, «state» de un solo uso y movimientos ya importados (sin duplicados).

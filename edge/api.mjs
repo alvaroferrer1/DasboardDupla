@@ -1635,6 +1635,7 @@ function processCleanup(){const t=Date.now(),iso=d=>new Date(t-d*864e5).toISOStr
  q('correo',"DELETE FROM notification_delivery WHERE status IN ('sent','failed') AND notification_id NOT IN (SELECT id FROM notifications)");
  q('push',"DELETE FROM push_delivery WHERE status IN ('sent','failed') AND notification_id NOT IN (SELECT id FROM notifications)");
  return out;}
+function processPenalties(){return casa.castigar();}
 async function processBankSync(){return banco.sincronizarTodo();}
-return {api,userFromReq,isSessionActive,processBankSync,processReminders,processCleanup,processDailyBrief,processAgentAlerts,processGuardianReview,processAutomationRules,processScheduledBackup,processDriveBackup,processWeeklyReview,alertFailure,flushExternalNotices,flushPushNotices,flushWebhookQueue};
+return {api,userFromReq,isSessionActive,processBankSync,processPenalties,processReminders,processCleanup,processDailyBrief,processAgentAlerts,processGuardianReview,processAutomationRules,processScheduledBackup,processDriveBackup,processWeeklyReview,alertFailure,flushExternalNotices,flushPushNotices,flushWebhookQueue};
 }
