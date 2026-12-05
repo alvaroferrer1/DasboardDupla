@@ -2072,3 +2072,4 @@ html[data-contrast="alto"]{--c-n400:#4b5363;--c-n500:#3d4453;--c-n600:#2b313d}
 #modal-root .rep-opts label.rep-opt{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;font-size:14px;color:var(--c-n800)}#modal-root .rep-opts label.rep-opt span{flex:1;font-weight:inherit}
 #modal-root .rep-opts input[type=radio]{appearance:auto;-webkit-appearance:radio;width:18px!important;height:18px!important;min-height:0;min-width:18px;padding:0;margin:0;border:0;box-shadow:none;background:none;flex:none}
 :root[data-theme="dark"] #modal-root .rep-opts label.rep-opt{color:var(--v6-ink)}
+.bd-top{flex-wrap:wrap}.bd-top .rep-btn{margin-left:auto;padding:2px 8px;min-height:26px}

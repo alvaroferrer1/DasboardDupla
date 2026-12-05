@@ -20,7 +20,7 @@ export function createApi(storage, env, ctx) {
  const SETUP_TOKEN=String(env.SETUP_TOKEN||'');
  const PUBLIC_ORIGIN=String(env.PUBLIC_ORIGIN||'').replace(/\/$/,'');
  if(SETUP_TOKEN && SETUP_TOKEN.length<32)throw Error('SETUP_TOKEN demasiado corto');
- const v6=createV6({env,all,get,run,now,uid,saveFile,readFile,fileExists,removeFile,respond,fail,readBody,requireText,optional,choice,validDate,money,project,projectList,logChange,notify,logFree:(user,space,action,detail)=>{activity(null,space,user.id,action,detail);notifyPartner(user.id,null,space,action,detail);notify(space,null,user.id);}});
+ const v6=createV6({nextOccurrence,env,all,get,run,now,uid,saveFile,readFile,fileExists,removeFile,respond,fail,readBody,requireText,optional,choice,validDate,money,project,projectList,logChange,notify,logFree:(user,space,action,detail)=>{activity(null,space,user.id,action,detail);notifyPartner(user.id,null,space,action,detail);notify(space,null,user.id);}});
  const nosotros=createNosotros({env,all,get,run,now,uid,respond,fail,readBody,logFree:(user,space,action,detail)=>{activity(null,space,user.id,action,detail);notifyPartner(user.id,null,space,action,detail);notify(space,null,user.id);}});
  const casa=createCasa({env,all,get,run,now,uid,respond,fail,readBody,logFree:(user,space,action,detail)=>{activity(null,space,user.id,action,detail);notifyPartner(user.id,null,space,action,detail);notify(space,null,user.id);}});
  const banco=createBanco({env,all,get,run,now,uid,respond,fail,readBody,logFree:(user,space,action,detail)=>{activity(null,space,user.id,action,detail);notifyPartner(user.id,null,space,action,detail);notify(space,null,user.id);}});

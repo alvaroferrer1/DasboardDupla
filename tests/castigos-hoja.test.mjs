@@ -77,3 +77,21 @@ test('Castigos: las tareas que ya estaban vencidas antes de existir los castigos
  f.db.prepare('UPDATE board_tasks SET created_at=? WHERE id=?').run('2026-09-20T10:00:00.000Z',t.id);
  const r=await f.call('/api/casa','GET',undefined,a);assert.equal(r.data.penalties.length,0);assert.equal(r.data.people.find(p=>p.id===me).balance,0);
 });
+
+test('Tablero Tareas: una tarea periódica crea la siguiente al terminarla',async()=>{
+ const f=fixture();const a=await f.login();
+ const t=(await f.call('/api/board','POST',{title:'Reunión mensual',due_date:'2027-01-04',recurrence:'monthly_nth'},a)).data.item;
+ assert.equal(t.recurrence,'monthly_nth');
+ assert.equal((await f.call('/api/board/'+t.id,'PATCH',{recurrence:'monthly'},a)).data.item.recurrence,'monthly');
+ assert.equal((await f.call('/api/board/'+t.id,'PATCH',{recurrence:'cada-rato'},a)).status,400);
+ assert.equal((await f.call('/api/board/'+t.id,'PATCH',{status:'done'},a)).status,200);
+ const items=(await f.call('/api/board','GET',undefined,a)).data.items.filter(x=>x.title==='Reunión mensual');
+ assert.equal(items.length,2);const next=items.find(x=>x.id!==t.id),old=items.find(x=>x.id===t.id);
+ assert.equal(next.status,'todo');assert.equal(next.due_date,'2027-02-04');assert.equal(next.recurrence,'monthly');assert.equal(old.recurrence,'none');
+ // Reabrir y volver a cerrar la ya terminada no crea otra copia
+ await f.call('/api/board/'+t.id,'PATCH',{status:'todo'},a);await f.call('/api/board/'+t.id,'PATCH',{status:'done'},a);
+ assert.equal((await f.call('/api/board','GET',undefined,a)).data.items.filter(x=>x.title==='Reunión mensual').length,2);
+ // Sin repetición no se crea nada
+ const s=(await f.call('/api/board','POST',{title:'Una vez'},a)).data.item;await f.call('/api/board/'+s.id,'PATCH',{status:'done'},a);
+ assert.equal((await f.call('/api/board','GET',undefined,a)).data.items.filter(x=>x.title==='Una vez').length,1);
+});
