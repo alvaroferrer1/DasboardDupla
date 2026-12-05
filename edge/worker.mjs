@@ -3,7 +3,7 @@ import { createApi } from './api.mjs';
 import { createDB } from './db.mjs';
 import { isAllowedSocketOrigin } from './origin.mjs';
 import { runHourlyJobs } from './jobs.mjs';
-import { security } from './security.mjs';
+import { security, rutaPrivada } from './security.mjs';
 
 export class DosRoom extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.env=env;this.app=createApi(ctx.storage,env,ctx);if(typeof ctx.setWebSocketAutoResponse==='function' && typeof WebSocketRequestResponsePair!=='undefined')ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'));}
@@ -87,7 +87,7 @@ export default {
    response=await env.DOS_ROOM.get(id).fetch(request);
   }else{
    // Las fotos privadas solo salen por /api/home-photo, con sesión.
-   response=url.pathname.startsWith('/private/')?new Response('No encontrado',{status:404}):await env.ASSETS.fetch(request);
+   response=rutaPrivada(url.pathname)?new Response('No encontrado',{status:404}):await env.ASSETS.fetch(request);
   }
   // New Response preserves Content-Type, cookies, and WebSocket upgrades; don't rewrite 101 responses.
   if(response.status===101)return response;

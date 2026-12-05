@@ -13,7 +13,7 @@ import { createNodeStorage } from './edge/node-storage.mjs';
 import { importSnapshot } from './edge/reserva-import.mjs';
 import { runHourlyJobs } from './edge/jobs.mjs';
 import { isAllowedSocketOrigin } from './edge/origin.mjs';
-import { security } from './edge/security.mjs';
+import { security, rutaPrivada } from './edge/security.mjs';
 
 const ROOT=fileURLToPath(new URL('.',import.meta.url)),PUBLIC=join(ROOT,'edge','public');
 const CLOUD='https://dos-espacios-compartido.dos-espacios-ferris.workers.dev';
@@ -48,13 +48,15 @@ export async function startReserva({port=8790,host='127.0.0.1',dataFile=join(ROO
  const storage=createNodeStorage(dataFile),sockets=new Set();
  const ctx={getWebSockets:()=>[...sockets],waitUntil:p=>{Promise.resolve(p).catch(()=>{});}};
  let app=null;
- const headers={...security,'Content-Security-Policy':security['Content-Security-Policy'].replace("connect-src 'self' wss:","connect-src 'self' ws: wss:")};
+ const headers={...security,'Content-Security-Policy':security['Content-Security-Policy'].replace("connect-src 'self'","connect-src 'self' ws://localhost:* ws://127.0.0.1:*")};
  delete headers['Strict-Transport-Security'];
 
  async function serveStatic(req,res,url){
+  if(rutaPrivada(url.pathname)){res.writeHead(404,{...headers,'Content-Type':'text/plain; charset=utf-8'});res.end('No encontrado');return;}
   let rel=decodeURIComponent(url.pathname);if(rel.endsWith('/'))rel+='index.html';
   const file=normalize(join(PUBLIC,rel));
-  if(!file.startsWith(PUBLIC+sep)||file.startsWith(join(PUBLIC,'private')+sep)||!existsSync(file)||!statSync(file).isFile()){res.writeHead(404,{...headers,'Content-Type':'text/plain; charset=utf-8'});res.end('No encontrado');return;}
+  // Windows no distingue mayúsculas: /PRIVATE/ es la misma carpeta que /private/.
+  if(!file.startsWith(PUBLIC+sep)||file.toLowerCase().startsWith(join(PUBLIC,'private').toLowerCase()+sep)||!existsSync(file)||!statSync(file).isFile()){res.writeHead(404,{...headers,'Content-Type':'text/plain; charset=utf-8'});res.end('No encontrado');return;}
   const ext=extname(file).toLowerCase(),body=await readFile(file);
   res.writeHead(200,{...headers,'Content-Type':TYPES[ext]||'application/octet-stream','Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600'});res.end(req.method==='HEAD'?undefined:body);
  }

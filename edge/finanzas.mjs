@@ -41,14 +41,14 @@ export function createFinanzas(d){
    goals:all('SELECT * FROM fin_goals ORDER BY created_at'),bills,recent,debts:debts(),cats:FIN_CATS,icons:ICONS,...porPersona(cur,prev)};}
 
  // Bloque de cada uno: lo que gana (fijo y variable), lo que paga y lo que le toca de verdad según el reparto.
- function cuentaDe(id,xs,ids){const r={income:0,income_fixed:0,income_var:0,paid:0,share:0,fixed_out:0,cats:{}};
+ function cuentaDe(id,xs,ids){const r={income:0,income_fixed:0,income_var:0,paid:0,share:0,share_fixed:0,fixed_out:0,cats:{}};
   for(const x of xs){const a=Number(x.amount)||0;if(x.kind==='in'){if(x.paid_by===id){r.income+=a;if(x.fixed)r.income_fixed+=a;else r.income_var+=a;}continue;}
    const p=x.paid_by;let mine;if(!p||!ids.includes(p))mine=x.for_user?(x.for_user===id?a:0):a/ids.length;else{const s=share(x.split);mine=p===id?a*s:a*(1-s);}
-   if(p===id){r.paid+=a;if(x.fixed)r.fixed_out+=a;}r.share+=mine;if(mine>0)r.cats[x.category]=(r.cats[x.category]||0)+mine;}
+   if(p===id){r.paid+=a;if(x.fixed)r.fixed_out+=a;}r.share+=mine;if(x.fixed)r.share_fixed+=mine;if(mine>0)r.cats[x.category]=(r.cats[x.category]||0)+mine;}
   return r;}
  function porPersona(cur,prev){const users=all('SELECT id,name FROM users ORDER BY name'),ids=users.map(x=>x.id);
   const people=users.map(us=>{const c=cuentaDe(us.id,cur,ids),pv=cuentaDe(us.id,prev,ids);
-   return {id:us.id,name:us.name,income:r2(c.income),income_fixed:r2(c.income_fixed),income_var:r2(c.income_var),paid:r2(c.paid),share:r2(c.share),fixed_out:r2(c.fixed_out),share_prev:r2(pv.share),income_prev:r2(pv.income),left:r2(c.income-c.share),
+   return {id:us.id,name:us.name,income:r2(c.income),income_fixed:r2(c.income_fixed),income_var:r2(c.income_var),paid:r2(c.paid),share:r2(c.share),share_fixed:r2(c.share_fixed),fixed_out:r2(c.fixed_out),share_prev:r2(pv.share),income_prev:r2(pv.income),left:r2(c.income-c.share),
     top:Object.entries(c.cats).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>({category:k,label:FIN_CATS[k]?.[0]||k,color:FIN_CATS[k]?.[1]||'#7d8597',amount:r2(v)})),
     recent:all('SELECT id,kind,amount,category,title,date,fixed,split FROM fin_moves WHERE paid_by=? AND group_id IS NULL ORDER BY date DESC,created_at DESC LIMIT 6',us.id),
     fixed:all('SELECT id,kind,amount,category,title,date FROM fin_moves WHERE paid_by=? AND fixed=1 AND id IN (SELECT id FROM fin_moves m2 WHERE m2.paid_by=fin_moves.paid_by AND m2.title=fin_moves.title ORDER BY date DESC LIMIT 1) ORDER BY kind,amount DESC LIMIT 10',us.id),

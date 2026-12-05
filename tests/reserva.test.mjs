@@ -28,7 +28,7 @@ test('Servidor de reserva: copia de Cloudflare, mismas cuentas, web y API iguale
   const base=r.url.replace('localhost','localhost');
   assert.ok(logs.some(m=>/Datos copiados/.test(m)),logs.join('\n'));
   const h=await (await fetch(base+'/api/health')).json();assert.equal(h.reserva,true);assert.ok(h.sync.at);
-  const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(await page.text(),/app\.js/);assert.match(page.headers.get('content-security-policy'),/connect-src 'self' ws: wss:/);
+  const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(await page.text(),/app\.js/);assert.match(page.headers.get('content-security-policy'),/connect-src 'self' ws:\/\/localhost:\* ws:\/\/127\.0\.0\.1:\*;/);
   assert.equal((await fetch(base+'/../package.json')).status,404);
   // Álvaro entra con su contraseña; Angie aún no tiene contraseña en la reserva.
   assert.equal((await login(base,'angie@reserva.test','Clave-Reserva-2026!')).res.status,401);

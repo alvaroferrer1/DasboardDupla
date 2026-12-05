@@ -563,10 +563,13 @@ async function api(req,res,url){
  if(path==='/api/login'&&req.method==='POST'){
   const b=await readBody(req);const email=String(b.email||'').toLowerCase().trim();const key=(req.socket.remoteAddress||'')+':'+email;
   const a=loginAttempts.get(key)||{n:0,since:Date.now()};if(Date.now()-a.since>15*60*1000){a.n=0;a.since=Date.now();}
+  // Segundo límite solo por cuenta: frena a quien prueba desde muchas IPs. La passkey sigue entrando.
+  const ke='correo:'+email,ae=loginAttempts.get(ke)||{n:0,since:Date.now()};if(Date.now()-ae.since>60*60*1000){ae.n=0;ae.since=Date.now();}
   if(a.n>=10)fail(429,'Demasiados intentos. Prueba en 15 minutos.');
+  if(ae.n>=30)fail(429,'Demasiados intentos en esta cuenta. Prueba en una hora o entra con tu passkey.');
   const u=get('SELECT * FROM users WHERE email=?',email);
-  if(!u||!await verifyPassword(String(b.password||''),u.password_hash)){a.n++;loginAttempts.set(key,a);fail(401,'Correo o contraseña incorrectos');}
-  loginAttempts.delete(key);const token=randomBytes(32).toString('hex');run('INSERT INTO sessions(token_hash,user_id,expires_at,device,created_at) VALUES(?,?,?,?,?)',sha(token),u.id,new Date(Date.now()+30*864e5).toISOString(),deviceName(req.headers['user-agent']),now());
+  if(!u||!await verifyPassword(String(b.password||''),u.password_hash)){a.n++;loginAttempts.set(key,a);if(u){ae.n++;loginAttempts.set(ke,ae);if(ae.n===30)noticeTo(u.id,'⚠️ Intentos de entrar en tu cuenta','30 contraseñas fallidas en una hora: el acceso con contraseña queda parado una hora. Si no has sido tú, cambia la contraseña en Ajustes.');}fail(401,'Correo o contraseña incorrectos');}
+  loginAttempts.delete(key);loginAttempts.delete(ke);const token=randomBytes(32).toString('hex');run('INSERT INTO sessions(token_hash,user_id,expires_at,device,created_at) VALUES(?,?,?,?,?)',sha(token),u.id,new Date(Date.now()+30*864e5).toISOString(),deviceName(req.headers['user-agent']),now());
   respond(res,200,{user:{id:u.id,name:u.name,email:u.email}},{'Set-Cookie':cookie(token,30*86400)});return;
  }
  // Passkeys: Face ID / huella / Windows Hello en vez de contraseña (la contraseña sigue valiendo).

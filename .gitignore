@@ -27,3 +27,6 @@ firebase/.firebase/
 firebase/firebase-debug.log
 
 *.pem
+
+# Fotos y cuaderno privados: se publican desde el disco, nunca se suben a GitHub
+edge/public/private/
